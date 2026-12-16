@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Churn Prediction Dashboard</title>
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 24px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 40px;
+            flex-wrap: wrap;
+        }
+
+        .large-text {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .charts {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        #churnChart1,
+        #churnChart2 {
+            width: 500px;
+            max-width: 100%;
+            height: 500px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Churn Prediction Overview</h1>
+    <p>Displaying data from your data.py file. If there are errors, please verify your data.py data generation.</p>
+
+    <div class="stats">
+        <p class="large-text">Average Churn Probability: {{ avg_churn_prob | round(2) }}</p>
+        <p class="large-text">High-risk customers: {{ high_risk_customers }}</p>
+    </div>
+
+    <div class="charts">
+        <div id="churnChart1"></div>
+        <div id="churnChart2"></div>
+    </div>
+
+    <!-- Data from Flask, kept in JSON script tags so the JS linter doesn't choke on Jinja -->
+    <script id="churn-data" type="application/json">{{ churn_rate_by_state | tojson }}</script>
+    <script id="risk-data" type="application/json">{{ high_risk_by_state | tojson }}</script>
+
+    <script>
+        const churnRateByState = JSON.parse(document.getElementById('churn-data').textContent);
+        const highRiskByState = JSON.parse(document.getElementById('risk-data').textContent);
+
+        // Uncomment to inspect the data shape if a chart comes up empty
+        // console.log(churnRateByState, highRiskByState);
+
+        // Chart 1: Churn Rate by State
+        const data1 = [
+            {
+                x: churnRateByState.map(s => s.state),
+                y: churnRateByState.map(s => s.churn_rate),
+                type: 'bar'
+            }
+        ];
+
+        const layout1 = {
+            title: 'Churn Rate by State',
+            xaxis: { title: 'State' },
+            yaxis: { title: 'Churn Rate' }
+        };
+
+        Plotly.newPlot('churnChart1', data1, layout1, { responsive: true });
+
+        // Chart 2: High Risk by State
+        // Falls back through likely key names; adjust if your data.py uses another one
+        const data2 = [
+            {
+                x: highRiskByState.map(s => s.state),
+                y: highRiskByState.map(s => s.high_risk ?? s.high_risk_count ?? s.count),
+                type: 'bar'
+            }
+        ];
+
+        const layout2 = {
+            title: 'High Risk by State',
+            xaxis: { title: 'State' },
+            yaxis: { title: 'High Risk' }
+        };
+
+        Plotly.newPlot('churnChart2', data2, layout2, { responsive: true });
+    </script>
+</body>
+
+</html>
